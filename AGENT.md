@@ -210,6 +210,25 @@ second should match within ~30%.
 **Memory.** After ten minutes of playback, resident size should sit in the tens of
 MB. Hundreds means something loaded a whole recording into PCM.
 
+**Invariants are checked, not assumed.** `tools/check-invariants.swift` asserts
+the things a compiler can't: scene filenames are unique, digests are 64 lowercase
+hex, seats really are ordered near-to-far (low-pass falling, reverb rising, level
+not rising, bleed only at the last seat), and `PlaybackState` answers the
+questions the UI asks — including that a *failed* scene is not "engaged", or
+clicking it would stop rather than retry. It needs no audio device, window server
+or network, so CI runs it on every push.
+
+```
+swiftc -O murmur/Scene.swift murmur/RoomDSP.swift murmur/SceneStore.swift \
+       murmur/ScenePlayer.swift tools/check-invariants.swift -o /tmp/check && /tmp/check
+```
+
+**The scene recordings are checked weekly.** They live on a release, outside the
+repo, so a deleted asset or a scene re-prepped without updating its digest would
+be invisible until someone installed the app. The `assets` CI job fetches what
+the app would fetch and compares against `Scene.asset.sha256` — using
+`check-invariants --assets` so the digests are never duplicated into YAML.
+
 **The dropdown needs a human.** Nothing above exercises the menu: checkmarks,
 the slider, and the launch-at-login toggle all need a click. Menu state comes
 straight off `PlaybackState`, so the logs tell you what it *should* be showing.

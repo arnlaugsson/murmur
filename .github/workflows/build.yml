@@ -4,6 +4,22 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # The scene recordings live outside the repo, so drift there is invisible
+    # until someone installs the app. Check weekly, not only on push.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+# A newer push makes an in-flight run pointless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The invariants harness needs the app's data types but none of its UI.
+  HARNESS_SOURCES: >-
+    murmur/Scene.swift murmur/RoomDSP.swift murmur/SceneStore.swift
+    murmur/ScenePlayer.swift
 
 jobs:
   build:
@@ -13,7 +29,7 @@ jobs:
         os: [macos-15, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Validate project file
         run: plutil -lint murmur.xcodeproj/project.pbxproj murmur/Info.plist murmur/murmur.entitlements
@@ -62,8 +78,73 @@ jobs:
           defaults read "$PWD/$APP/Contents/Info" CFBundleShortVersionString
           defaults read "$PWD/$APP/Contents/Info" CFBundleVersion
           defaults read "$PWD/$APP/Contents/Info" LSUIElement
+          # An empty AppIcon would silently ship a generic icon.
+          test -s "$APP/Contents/Resources/AppIcon.icns" \
+            || { echo "ERROR: no compiled app icon in the bundle"; exit 1; }
+
+      # Headless: no audio device and no window server on a runner, so this covers
+      # the data and the state machine, not playback.
+      - name: Check invariants
+        run: |
+          swiftc -O $HARNESS_SOURCES tools/check-invariants.swift -o "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check"
 
       # The room DSP is the part most likely to break silently, so CI at least
       # proves the offline harness still compiles against it.
-      - name: Compile the seat-render harness
-        run: swiftc -O murmur/RoomDSP.swift tools/render-seats.swift -o /tmp/render-seats
+      - name: Compile the offline harnesses
+        run: |
+          swiftc -O murmur/RoomDSP.swift tools/render-seats.swift -o "$RUNNER_TEMP/render-seats"
+          swiftc -O tools/make-icon.swift -o "$RUNNER_TEMP/make-icon"
+
+  assets:
+    name: Scene recordings
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # The digests compiled into Scene.swift are the source of truth; this fetches
+      # what the app would fetch and checks it still matches. Catches a deleted or
+      # replaced release asset, and a scene re-prepped without updating its digest.
+      - name: Verify every scene downloads and matches its digest
+        run: |
+          swiftc -O $HARNESS_SOURCES tools/check-invariants.swift -o "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check" --assets | while IFS=$'\t' read -r url want; do
+            name=$(basename "$url")
+            if ! curl -sSLf --retry 3 --max-time 120 -o "$RUNNER_TEMP/$name" "$url"; then
+              echo "FAIL $name: could not be downloaded from $url"
+              exit 1
+            fi
+            have=$(shasum -a 256 "$RUNNER_TEMP/$name" | cut -d' ' -f1)
+            size=$(wc -c < "$RUNNER_TEMP/$name" | tr -d ' ')
+            if [ "$have" = "$want" ]; then
+              echo "ok   $name  ${size} bytes"
+            else
+              echo "FAIL $name digest mismatch"
+              echo "       expected $want"
+              echo "       actual   $have"
+              exit 1
+            fi
+          done
+
+  links:
+    name: Documentation links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # A dead source link would quietly undermine the credits.
+      - name: Check links in Markdown
+        run: |
+          urls=$(grep -ohE 'https?://[^)"'"'"' <>]+' ./*.md | sed 's/[.,]$//' | sort -u)
+          echo "checking $(echo "$urls" | wc -l | tr -d ' ') links"
+          bad=0
+          for url in $urls; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -L --retry 2 --max-time 30 "$url" || echo 000)
+            case "$code" in
+              2*|3*) echo "ok   $code  $url" ;;
+              4*)    echo "FAIL $code  $url"; bad=1 ;;
+              # Timeouts and server errors are the host's problem, not ours.
+              *)     echo "warn $code  $url" ;;
+            esac
+          done
+          exit $bad
