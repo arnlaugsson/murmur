@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="murmur/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" alt="murmur">
+  <img src="screenshot.png" width="620" alt="murmur's menu: currently playing, cafe, seating, volume">
 </p>
 
 <h1 align="center">murmur</h1>
