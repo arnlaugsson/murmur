@@ -15,6 +15,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    # GitHub's default is `bash -e {0}`, with no pipefail, so a failure on the
+    # left of a pipe passes unnoticed.
+    shell: bash -eo pipefail {0}
+
 env:
   # The invariants harness needs the app's data types but none of its UI.
   HARNESS_SOURCES: >-
@@ -108,7 +114,8 @@ jobs:
       - name: Verify every scene downloads and matches its digest
         run: |
           swiftc -O $HARNESS_SOURCES tools/check-invariants.swift -o "$RUNNER_TEMP/check"
-          "$RUNNER_TEMP/check" --assets | while IFS=$'\t' read -r url want; do
+          "$RUNNER_TEMP/check" --assets > "$RUNNER_TEMP/assets.tsv"
+          while IFS=$'\t' read -r url want; do
             name=$(basename "$url")
             if ! curl -sSLf --retry 3 --max-time 120 -o "$RUNNER_TEMP/$name" "$url"; then
               echo "FAIL $name: could not be downloaded from $url"
@@ -124,7 +131,7 @@ jobs:
               echo "       actual   $have"
               exit 1
             fi
-          done
+          done < "$RUNNER_TEMP/assets.tsv"
 
   links:
     name: Documentation links
@@ -135,7 +142,10 @@ jobs:
       # A dead source link would quietly undermine the credits.
       - name: Check links in Markdown
         run: |
-          urls=$(grep -ohE 'https?://[^)"'"'"' <>]+' ./*.md | sed 's/[.,]$//' | sort -u)
+          urls=$(grep -ohE 'https?://[^)"'"'"' <>]+' ./*.md \
+            | sed 's/[.,]$//' \
+            | grep -vF '…' | grep -vF '...' \
+            | sort -u)
           echo "checking $(echo "$urls" | wc -l | tr -d ' ') links"
           bad=0
           for url in $urls; do
