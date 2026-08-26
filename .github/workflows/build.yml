@@ -1,0 +1,69 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate project file
+        run: plutil -lint murmur.xcodeproj/project.pbxproj murmur/Info.plist murmur/murmur.entitlements
+
+      # MARKETING_VERSION is the single source of truth for both version keys.
+      # Keeping it identical across build configs costs nothing now and avoids a
+      # whole class of release bug later.
+      - name: Validate version consistency
+        run: |
+          UNIQUE=$(grep -oE 'MARKETING_VERSION = [^;]+' murmur.xcodeproj/project.pbxproj | sort -u | wc -l | tr -d ' ')
+          if [ "$UNIQUE" != "1" ]; then
+            echo "ERROR: MARKETING_VERSION differs between build configs"
+            grep -oE 'MARKETING_VERSION = [^;]+' murmur.xcodeproj/project.pbxproj | sort -u
+            exit 1
+          fi
+          # -F: the pattern contains $( ) and must be matched literally, not as a regex.
+          grep -qF '<string>$(MARKETING_VERSION)</string>' murmur/Info.plist \
+            || { echo "ERROR: Info.plist does not derive its version from MARKETING_VERSION"; exit 1; }
+
+      # The bundle id decides where the sandbox container lives, so a mismatch
+      # between configs means Debug and Release read different caches and prefs.
+      - name: Validate bundle identifier consistency
+        run: |
+          UNIQUE=$(grep -oE 'PRODUCT_BUNDLE_IDENTIFIER = [^;]+' murmur.xcodeproj/project.pbxproj | sort -u | wc -l | tr -d ' ')
+          if [ "$UNIQUE" != "1" ]; then
+            echo "ERROR: PRODUCT_BUNDLE_IDENTIFIER differs between build configs"
+            grep -oE 'PRODUCT_BUNDLE_IDENTIFIER = [^;]+' murmur.xcodeproj/project.pbxproj | sort -u
+            exit 1
+          fi
+
+      - name: Build
+        run: |
+          xcodebuild \
+            -project murmur.xcodeproj \
+            -scheme murmur \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=YES \
+            CODE_SIGNING_ALLOWED=YES \
+            -quiet
+
+      - name: Verify the bundle
+        run: |
+          APP=build/Build/Products/Release/murmur.app
+          defaults read "$PWD/$APP/Contents/Info" CFBundleShortVersionString
+          defaults read "$PWD/$APP/Contents/Info" CFBundleVersion
+          defaults read "$PWD/$APP/Contents/Info" LSUIElement
+
+      # The room DSP is the part most likely to break silently, so CI at least
+      # proves the offline harness still compiles against it.
+      - name: Compile the seat-render harness
+        run: swiftc -O murmur/RoomDSP.swift tools/render-seats.swift -o /tmp/render-seats
