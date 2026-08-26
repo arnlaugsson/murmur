@@ -18,8 +18,8 @@ can't quite make out, an espresso machine behind it, and two controls: **which
 cafe**, and **where you're sitting** in it — because in a real room, distance
 means darker and wetter, not just quieter.
 
-No dock icon, no window, no content. Click the cup, pick a table, get on with it.
-Click the cafe that's playing to stop it.
+No dock icon, no window, no content. Click the cup, pick a cafe and a seat, get
+on with it. **Play** and **Stop** sit at the top of the menu.
 
 ## Which cafe
 
@@ -72,8 +72,11 @@ open murmur.xcodeproj      # ⌘R
   fullscreen. Native checkmarks, native ⌘, and ⌘Q. The volume slider lives in an
   `NSMenuItem`'s custom view, which is something `NSMenu` allows and SwiftUI's
   menu bridge does not.
-- **The checkmark is the play state.** Clicking a cafe plays it; clicking the one
-  that's playing stops it. There's no Play button.
+- **The checkmark is the play state**, not a stored selection — the tick sits next
+  to whatever is actually sounding, and a dash means it's still downloading. So
+  picking a cafe starts it, and picking the one already playing stops it. There's
+  an explicit Play/Stop at the top of the menu too, since that gesture is
+  something you'd have to know rather than discover.
 - **Settings (⌘,)** holds launch-at-login, auto-play, update checks and the audio
   credits — so the dropdown stays a thing you use rather than a thing you
   configure. It's a hand-built `NSWindow` hosting SwiftUI, because SwiftUI's own
