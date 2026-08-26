@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="screenshot.png" width="620" alt="murmur's menu: currently playing, cafe, seating, volume">
+  <img src="murmur/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" alt="murmur">
 </p>
 
 <h1 align="center">murmur</h1>
@@ -20,6 +20,10 @@ means darker and wetter, not just quieter.
 
 No dock icon, no window, no content. Click the cup, pick a cafe and a seat, get
 on with it. **Play** and **Stop** sit at the top of the menu.
+
+<p align="center">
+  <img src="screenshot.png" width="620" alt="murmur's menu: currently playing, cafe, seating, volume">
+</p>
 
 ## Which cafe
 
