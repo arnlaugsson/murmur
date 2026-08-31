@@ -16,6 +16,7 @@
 		A10007 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20007 /* Assets.xcassets */; };
 		A10008 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000B /* SettingsView.swift */; };
 		A10009 /* SettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000C /* SettingsWindow.swift */; };
+		A1000A /* OutputRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000D /* OutputRoute.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +31,7 @@
 		A20009 /* murmur.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = murmur.entitlements; sourceTree = "<group>"; };
 		A2000B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A2000C /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
+		A2000D /* OutputRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputRoute.swift; sourceTree = "<group>"; };
 		A2000A /* murmur.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = murmur.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -62,6 +64,7 @@
 				A20004 /* Scene.swift */,
 				A20005 /* SceneStore.swift */,
 				A20006 /* RoomDSP.swift */,
+				A2000D /* OutputRoute.swift */,
 				A2000B /* SettingsView.swift */,
 				A2000C /* SettingsWindow.swift */,
 				A20007 /* Assets.xcassets */,
@@ -137,6 +140,7 @@
 				A10004 /* Scene.swift in Sources */,
 				A10005 /* SceneStore.swift in Sources */,
 				A10006 /* RoomDSP.swift in Sources */,
+				A1000A /* OutputRoute.swift in Sources */,
 				A10008 /* SettingsView.swift in Sources */,
 				A10009 /* SettingsWindow.swift in Sources */,
 			);
@@ -200,7 +204,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = murmur/Info.plist;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.arnlaugsson.murmur;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -217,7 +221,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = murmur/Info.plist;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.arnlaugsson.murmur;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
