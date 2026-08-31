@@ -99,6 +99,12 @@ final class ScenePlayer {
     private var file: AVAudioFile?
     private var startTask: Task<Void, Never>?
 
+    private let route = OutputRouteWatcher()
+
+    /// The device playback started on, so a later change can be judged against
+    /// it. `nil` whenever nothing is playing.
+    private var outputDevice: OutputDevice?
+
     /// Bumped on every stop, so a late scheduling callback from a previous
     /// playback can't re-arm the loop on an engine that's already gone.
     private var generation = 0
@@ -156,6 +162,29 @@ final class ScenePlayer {
         engine = nil
         room = nil
         file = nil
+        outputDevice = nil
+    }
+
+    // MARK: Output route
+
+    /// Follow the audio out of the room when the headphones leave with you.
+    ///
+    /// The engine renders through a default-output unit, which follows the system
+    /// default device on its own — so without this, unplugging headphones moves
+    /// the cafe to the laptop speakers instead of ending it. `OutputRoute` holds
+    /// the rule; this only supplies the two facts it needs.
+    private func outputDeviceChanged(to current: OutputDevice) {
+        guard let previous = outputDevice, engine != nil else { return }
+        let change = OutputRoute.change(from: previous,
+                                        to: current,
+                                        previousStillConnected: OutputRouteWatcher.isConnected(previous.id))
+        switch change {
+        case .keepPlaying:
+            outputDevice = current
+        case .stop(let reason):
+            NSLog("🎧 murmur: stopping — \(reason)")
+            stop()
+        }
     }
 
     // MARK: Playback
@@ -219,6 +248,8 @@ final class ScenePlayer {
         self.node = node
         self.room = room
         self.file = audioFile
+        self.outputDevice = OutputRouteWatcher.current()
+        route.start { [weak self] device in self?.outputDeviceChanged(to: device) }
 
         scheduleOpeningPass(audioFile, on: node)
         armLoop(audioFile, on: node)

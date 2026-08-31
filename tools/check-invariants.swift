@@ -91,6 +91,29 @@ struct CheckInvariants {
     expect(PlaybackState.failed(scene, reason: "x").scene == scene,
            "failed still remembers which scene failed")
 
+    // Unplugging headphones must not move the cafe to the laptop speakers — but
+    // choosing a different output deliberately must not kill it either.
+    print("\nOutput route")
+    let phones = OutputDevice(id: 1, name: "AirPods", isBuiltInSpeaker: false)
+    let speakers = OutputDevice(id: 2, name: "MacBook Air Speakers", isBuiltInSpeaker: true)
+    let monitor = OutputDevice(id: 3, name: "PHL 325B1L", isBuiltInSpeaker: false)
+    let jack = OutputDevice(id: 4, name: "External Headphones", isBuiltInSpeaker: false)
+
+    expect(OutputRoute.change(from: phones, to: speakers, previousStillConnected: false)
+           != .keepPlaying, "headphones unplugged: stop, don't fall back to the speakers")
+    expect(OutputRoute.change(from: phones, to: speakers, previousStillConnected: true)
+           != .keepPlaying, "headphones taken off but still connected: stop")
+    expect(OutputRoute.change(from: phones, to: monitor, previousStillConnected: false)
+           != .keepPlaying, "headphones unplugged, monitor takes over: stop")
+    expect(OutputRoute.change(from: phones, to: monitor, previousStillConnected: true)
+           == .keepPlaying, "switching to a monitor by hand: keep playing")
+    expect(OutputRoute.change(from: speakers, to: phones, previousStillConnected: true)
+           == .keepPlaying, "plugging headphones in: keep playing, follow them")
+    expect(OutputRoute.change(from: speakers, to: jack, previousStillConnected: true)
+           == .keepPlaying, "the headphone jack is not the speakers")
+    expect(OutputRoute.change(from: phones, to: phones, previousStillConnected: true)
+           == .keepPlaying, "a re-posted property that isn't a switch changes nothing")
+
     print("")
     if failures.isEmpty {
         print("all invariants hold")

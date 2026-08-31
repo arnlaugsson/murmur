@@ -27,6 +27,8 @@ Scene      ─► SceneStore (actor)  cached? ─no─► download ─► sha256
 - `murmur/SceneStore.swift` — the on-disk cache: locate, verify, fetch, install.
 - `murmur/ScenePlayer.swift` — `PlaybackState`, engine lifecycle, gapless loop.
 - `murmur/RoomDSP.swift` — `Seat`, its parameters, the node graph, pink noise.
+- `murmur/OutputRoute.swift` — watches the default output device, and the rule
+  for when a change to it should stop playback.
 - `murmur/MenuBarController.swift` — the status item and the whole dropdown.
 - `murmur/MurmurApp.swift` — `@main` and the `AppDelegate`. Plain `NSApplication`.
 - `murmur/SettingsWindow.swift` — owns the Settings `NSWindow`.
@@ -159,6 +161,27 @@ Verify with the seam check in "Verification" below — a click here is a
   about 14 dB under the recording. That calibration only holds because
   `prep-scene.sh` normalises every scene to −23 LUFS — change the loudness target
   and you must re-measure the bleed.
+- **`AVAudioEngine` silently follows the default output device, so headphones
+  coming off moves the cafe to the laptop speakers.** The engine renders through
+  an AUHAL default-output unit which re-targets itself when the system default
+  changes — the log line is `AUHAL SelectDevice: removing N device listeners from
+  device <id>` — and nothing in the engine's API reports it. macOS has no
+  `AVAudioSession` and so no route-change notification; the signal is the
+  CoreAudio property `kAudioHardwarePropertyDefaultOutputDevice`, which is what
+  `OutputRouteWatcher` listens to. Reading and listening both work under the app
+  sandbox with no extra entitlement.
+- **"Headphones went away" is two different events.** Unplugging or pocketing
+  them removes the device from `kAudioHardwarePropertyDevices`; taking AirPods
+  off your head leaves the device connected and merely switches the default to
+  the built-in speakers. `OutputRoute.change` tests for both, which is why it
+  needs `previousStillConnected` and not just the new device. Testing only for
+  disappearance passes every wired test and still fails on AirPods.
+- **The headphone jack and the built-in speakers are the same device.** Same
+  `kAudioDeviceTransportTypeBuiltIn`; they differ only in
+  `kAudioDevicePropertyDataSource` on the output scope — `'ispk'` for speakers,
+  `'hdpn'` for the jack, neither of which CoreAudio exposes as a constant. So
+  transport type alone can't answer "did we fall back to the speakers", and a
+  Mac that reports no data source at all must read as speakers, not as a jack.
 - **One reverb preset for every seat**, varying only `wetDryMix`. Swapping
   factory presets on a running `AVAudioUnitReverb` risks an audible
   discontinuity, and the low-pass carries most of the sense of distance anyway.
@@ -190,6 +213,21 @@ pmset -g assertions | grep -A2 BuiltInSpeakerDevice   # "Created for PID:" is mu
 ```
 The assertion appears when playback starts and disappears when it stops.
 
+**Does playback follow the headphones?** Start a scene on headphones, then
+option-click the volume icon in the menu bar and pick the built-in speakers.
+murmur must stop, and the `pmset` assertion above must disappear with it:
+
+```
+🎧 murmur: stopping — output fell back from <device> to MacBook Air Speakers
+```
+
+Pick an external output that isn't the speakers — a monitor, or headphones while
+on speakers — and it must keep playing and log nothing; the assertion stays.
+Switching the default output by hand this way exercises the same listener as
+pulling the plug, so the only part that still needs real hands is a genuine
+disconnect: unplug the headphones, or put the AirPods in their case, and expect
+`stopping — <device> disconnected`.
+
 **Do the seats actually differ?**
 ```
 swiftc -O murmur/RoomDSP.swift tools/render-seats.swift -o /tmp/render-seats
@@ -213,14 +251,18 @@ MB. Hundreds means something loaded a whole recording into PCM.
 **Invariants are checked, not assumed.** `tools/check-invariants.swift` asserts
 the things a compiler can't: scene filenames are unique, digests are 64 lowercase
 hex, seats really are ordered near-to-far (low-pass falling, reverb rising, level
-not rising, bleed only at the last seat), and `PlaybackState` answers the
+not rising, bleed only at the last seat), that `PlaybackState` answers the
 questions the UI asks — including that a *failed* scene is not "engaged", or
-clicking it would stop rather than retry. It needs no audio device, window server
-or network, so CI runs it on every push.
+clicking it would stop rather than retry — and that `OutputRoute.change` stops on
+both flavours of "headphones went away" without stopping on a deliberate switch.
+It needs no audio device, window server or network, so CI runs it on every push.
+That's the reason the route *rule* is a pure function with the CoreAudio reads
+kept out of it; keep it that way.
 
 ```
 swiftc -O murmur/Scene.swift murmur/RoomDSP.swift murmur/SceneStore.swift \
-       murmur/ScenePlayer.swift tools/check-invariants.swift -o /tmp/check && /tmp/check
+       murmur/OutputRoute.swift murmur/ScenePlayer.swift \
+       tools/check-invariants.swift -o /tmp/check && /tmp/check
 ```
 
 **The scene recordings are checked weekly.** They live on a release, outside the

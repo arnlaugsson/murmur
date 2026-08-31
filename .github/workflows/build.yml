@@ -25,7 +25,7 @@ env:
   # The invariants harness needs the app's data types but none of its UI.
   HARNESS_SOURCES: >-
     murmur/Scene.swift murmur/RoomDSP.swift murmur/SceneStore.swift
-    murmur/ScenePlayer.swift
+    murmur/OutputRoute.swift murmur/ScenePlayer.swift
 
 jobs:
   build:
