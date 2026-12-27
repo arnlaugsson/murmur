@@ -1,15 +1,17 @@
-<p align="center">
-  <img src="murmur/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" alt="murmur">
-</p>
+<div align="center">
 
-<h1 align="center">murmur</h1>
-<p align="center">A cafe in your menu bar</p>
+<img src="murmur/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" alt="murmur's icon">
 
-<p align="center">
-  <a href="https://github.com/arnlaugsson/murmur/actions/workflows/build.yml"><img src="https://github.com/arnlaugsson/murmur/actions/workflows/build.yml/badge.svg" alt="Build"></a>
-  <img src="https://img.shields.io/badge/macOS-14%2B-lightgrey" alt="macOS 14+">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="MIT"></a>
-</p>
+# murmur
+
+**A cafe in your menu bar.**
+
+[![Build](https://github.com/arnlaugsson/murmur/actions/workflows/build.yml/badge.svg)](https://github.com/arnlaugsson/murmur/actions/workflows/build.yml)
+![macOS 14+](https://img.shields.io/badge/runs%20on-macOS%2014%2B-6e8ff0?style=flat-square)
+![No dependencies](https://img.shields.io/badge/dependencies-none-3fbf86?style=flat-square)
+![MIT](https://img.shields.io/badge/license-MIT-9c82e6?style=flat-square)
+
+</div>
 
 ---
 
@@ -56,7 +58,7 @@ energy gone, about 6 dB of overall level.
 
 ## Build & run
 
-```
+```sh
 ./run.sh
 ```
 
@@ -65,7 +67,7 @@ app. Requires macOS 14+.
 
 Or in Xcode:
 
-```
+```sh
 open murmur.xcodeproj      # ⌘R
 ```
 
@@ -103,7 +105,7 @@ open murmur.xcodeproj      # ⌘R
 
 ## Making a scene
 
-```
+```sh
 tools/screen-candidate.sh raw-recording.flac --window 300
 tools/prep-scene.sh raw-recording.flac cafe.m4a --start 35 --duration 300
 ```
@@ -119,7 +121,7 @@ paste into `Scene.swift`. Sources and licences go in [CREDITS.md](CREDITS.md).
 
 The room DSP can be measured rather than guessed at:
 
-```
+```sh
 swiftc -O murmur/RoomDSP.swift tools/render-seats.swift -o /tmp/render-seats
 /tmp/render-seats cafe.m4a /tmp/out
 ```
@@ -127,7 +129,7 @@ swiftc -O murmur/RoomDSP.swift tools/render-seats.swift -o /tmp/render-seats
 renders eight seconds per seat offline through the app's real graph. See
 [AGENT.md](AGENT.md) for what the numbers should look like.
 
-## Licence
+## License
 
 [MIT](LICENSE) for the code. The cafe recordings are public domain and credited
 separately in [CREDITS.md](CREDITS.md).
